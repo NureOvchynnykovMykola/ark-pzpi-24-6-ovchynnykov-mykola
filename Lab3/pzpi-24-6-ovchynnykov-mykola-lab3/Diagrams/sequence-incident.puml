@@ -1,0 +1,59 @@
+
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontSize 14
+
+actor "Джерело вимірювань" as Client
+participant "MeasurementsController" as Controller
+participant "TemperatureAnalysisService" as Service
+database "PostgreSQL" as DB
+
+Client -> Controller: POST /api/devices/{id}/measurements
+activate Controller
+
+Controller -> DB: Перевірка пристрою та дублювання
+DB --> Controller: Результат перевірки
+
+alt Вимірювання коректне
+
+    Controller -> DB: Початок транзакції
+    Controller -> DB: Збереження вимірювання
+
+    Controller -> Service: AnalyzeAsync(measurement)
+    activate Service
+
+    Service -> DB: Отримання партій та калібрувань
+    DB --> Service: Параметри зберігання
+
+    Service -> Service: Коригування температури
+    Service -> Service: Перевірка температурних меж
+
+    alt Температурне порушення
+        Service -> DB: Отримання історії вимірювань
+        DB --> Service: Історія вимірювань
+
+        Service -> Service: Розрахунок тривалості
+
+        alt Перевищено допустиму тривалість\nта немає активного інциденту
+            Service -> DB: Створення інциденту Excursion
+        else Активний інцидент вже існує
+            Service -> DB: Оновлення інциденту
+        end
+
+    else Температура в нормі
+        Service -> DB: Завершення порушення за наявності
+    end
+
+    Service --> Controller: Аналіз завершено
+    deactivate Service
+
+    Controller -> DB: Підтвердження транзакції
+    Controller --> Client: 201 Created
+
+else Некоректне вимірювання
+    Controller --> Client: Відхилення запиту
+end
+
+deactivate Controller
+@enduml

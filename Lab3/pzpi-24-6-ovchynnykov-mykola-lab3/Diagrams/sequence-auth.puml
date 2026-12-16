@@ -1,0 +1,72 @@
+
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontSize 14
+
+actor "Користувач" as User
+participant "AuthController" as Auth
+participant "JWT Middleware" as JWT
+participant "Захищений контролер" as Controller
+database "PostgreSQL" as DB
+
+User -> Auth: POST /api/auth/login
+activate Auth
+
+Auth -> DB: Пошук користувача за email
+DB --> Auth: Дані користувача
+
+Auth -> Auth: Перевірка пароля та блокування
+
+alt Облікові дані коректні
+
+    Auth -> Auth: Формування та підписування JWT
+    Auth -> DB: Запис входу до журналу аудиту
+    Auth --> User: 200 OK + JWT
+
+else Некоректні дані або блокування
+
+    Auth --> User: 401 Unauthorized
+
+end
+
+deactivate Auth
+
+== Доступ до захищеного ресурсу ==
+
+User -> JWT: HTTP-запит із Bearer Token
+activate JWT
+
+JWT -> JWT: Перевірка підпису та терміну дії
+
+alt JWT дійсний
+
+    JWT -> DB: Перевірка актуальної ролі та блокування
+    DB --> JWT: Дані користувача
+
+    alt Обліковий запис активний та роль актуальна
+
+        JWT -> JWT: Перевірка прав доступу
+
+        alt Доступ дозволено
+            JWT -> Controller: Передавання запиту
+            activate Controller
+            Controller -> DB: Виконання операції
+            DB --> Controller: Результат
+            Controller --> User: HTTP-відповідь
+            deactivate Controller
+
+        else Недостатньо прав
+            JWT --> User: 403 Forbidden
+        end
+
+    else Користувача заблоковано або роль змінено
+        JWT --> User: 401 Unauthorized
+    end
+
+else Недійсний JWT
+    JWT --> User: 401 Unauthorized
+end
+
+deactivate JWT
+@enduml
