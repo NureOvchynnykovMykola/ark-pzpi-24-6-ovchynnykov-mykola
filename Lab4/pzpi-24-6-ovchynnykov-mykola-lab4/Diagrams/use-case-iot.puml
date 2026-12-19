@@ -1,0 +1,63 @@
+@startuml
+left to right direction
+
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam defaultFontName Arial
+
+actor "Адміністратор" as Admin
+actor "Апаратні\nкомпоненти" as Hardware
+actor "Серверна\nчастина" as Server
+
+rectangle "Програмне забезпечення IoT-пристрою" {
+
+    package "Моніторинг умов зберігання" {
+
+        usecase "Зчитування температури" as UC1
+        usecase "Визначення стану дверцят" as UC2
+        usecase "Отримання часу" as UC3
+
+        usecase "Формування вимірювання" as UC4
+        usecase "Реєстрація відкривання\nта закривання дверцят" as UC5
+
+        usecase "Локальне збереження\nданих" as UC6
+        usecase "Надсилання даних\nчерез REST API" as UC7
+        usecase "Повторне надсилання\nнакопичених даних" as UC8
+    }
+
+    package "Налаштування та адміністрування" {
+
+        usecase "Перегляд налаштувань" as UC9
+        usecase "Налаштування Wi-Fi" as UC10
+        usecase "Зміна інтервалу\nвимірювань" as UC11
+        usecase "Перезавантаження" as UC12
+        usecase "Скидання налаштувань" as UC13
+    }
+}
+
+Hardware -- UC1
+Hardware -- UC2
+Hardware -- UC3
+
+UC4 ..> UC1 : <<include>>
+UC4 ..> UC2 : <<include>>
+UC4 ..> UC3 : <<include>>
+UC4 ..> UC6 : <<include>>
+
+UC5 ..> UC2 : <<include>>
+UC5 ..> UC3 : <<include>>
+UC5 ..> UC6 : <<include>>
+
+UC8 ..> UC7 : <<include>>
+
+UC7 -- Server
+
+Admin -- UC9
+Admin -- UC10
+Admin -- UC11
+Admin -- UC12
+Admin -- UC13
+
+UC13 ..> UC12 : <<include>>
+
+@enduml

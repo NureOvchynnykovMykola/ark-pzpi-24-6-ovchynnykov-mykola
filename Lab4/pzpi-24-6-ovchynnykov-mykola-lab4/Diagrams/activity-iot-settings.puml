@@ -1,0 +1,62 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam activity {
+    BackgroundColor White
+    BorderColor Black
+    DiamondBackgroundColor White
+    DiamondBorderColor Black
+}
+
+start
+
+:Отримання команди через Serial;
+
+:Розпізнавання команди;
+
+switch (Тип команди)
+
+case (status)
+    :Отримання поточних налаштувань;
+    :Виведення інформації в консоль;
+
+case (interval)
+    :Отримання нового інтервалу;
+
+    if (Значення допустиме?) then (Так)
+        :Зміна інтервалу вимірювань;
+        :Збереження у Preferences;
+        :Повідомлення про успіх;
+    else (Ні)
+        :Повідомлення про помилку;
+    endif
+
+case (wifi)
+    :Отримання SSID та пароля;
+
+    if (Формат команди правильний?) then (Так)
+        :Збереження параметрів Wi-Fi\nу Preferences;
+        :Повідомлення про необхідність\nперезавантаження;
+    else (Ні)
+        :Повідомлення про помилку;
+    endif
+
+case (reboot)
+    :Програмне перезавантаження;
+    :Завантаження збережених\nналаштувань;
+
+case (reset)
+    :Видалення користувацьких\nпараметрів Wi-Fi та інтервалу;
+    :Програмне перезавантаження;
+    :Завантаження стандартних\nналаштувань;
+
+case (Інша команда)
+    :Повідомлення про невідому команду;
+
+endswitch
+
+:Продовження роботи IoT-пристрою;
+
+stop
+
+@enduml
